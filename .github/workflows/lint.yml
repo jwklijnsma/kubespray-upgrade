@@ -1,0 +1,36 @@
+name: lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  chart:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - name: helm lint
+        run: helm lint charts/kubespray-upgrade -f examples/values.yaml
+      - name: helm template
+        run: helm template test charts/kubespray-upgrade -f examples/values.yaml | tee /tmp/rendered.yaml
+      - name: validate rendered manifests
+        run: |
+          curl -fsSL https://github.com/yannh/kubeconform/releases/latest/download/kubeconform-linux-amd64.tar.gz | tar -xz -C /tmp
+          /tmp/kubeconform -strict -summary /tmp/rendered.yaml
+      - name: required values are enforced
+        run: |
+          ! helm template test charts/kubespray-upgrade 2>/dev/null
+
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck
+        run: shellcheck scripts/rolling-upgrade.sh charts/kubespray-upgrade/files/run.sh
+      - name: python syntax
+        run: python3 -m py_compile charts/kubespray-upgrade/files/node.py

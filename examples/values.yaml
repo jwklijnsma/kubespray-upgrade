@@ -1,0 +1,31 @@
+# Example values - replace hosts, versions and group_vars with your own.
+image:
+  tag: v2.29.0          # kubespray release that performs the upgrade
+
+upgrade:
+  kubeVersion: "1.33.5" # must be supported by that kubespray release
+  dryRun: true          # print the plan first; set false for the real upgrade
+
+ssh:
+  existingSecret: kubespray-ssh
+  user: root
+
+inventory:
+  hosts:
+    all:
+      hosts:
+        master1: {ansible_host: 192.168.1.11, ip: 192.168.1.11}
+        master2: {ansible_host: 192.168.1.12, ip: 192.168.1.12}
+        master3: {ansible_host: 192.168.1.13, ip: 192.168.1.13}
+        worker1: {ansible_host: 192.168.1.21, ip: 192.168.1.21}
+        worker2: {ansible_host: 192.168.1.22, ip: 192.168.1.22}
+      children:
+        kube_control_plane: {hosts: {master1: {}, master2: {}, master3: {}}}
+        etcd: {hosts: {master1: {}, master2: {}, master3: {}}}
+        kube_node: {hosts: {worker1: {}, worker2: {}}}
+        k8s_cluster: {children: {kube_control_plane: {}, kube_node: {}}}
+  groupVars:
+    k8s_cluster:
+      kube_network_plugin: calico
+      kube_service_addresses: 10.233.0.0/18
+      kube_pods_subnet: 10.233.64.0/18

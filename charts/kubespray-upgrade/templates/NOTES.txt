@@ -1,0 +1,10 @@
+Job {{ include "kubespray-upgrade.jobName" . }} started{{ if .Values.upgrade.dryRun }} in DRY-RUN mode (nothing is changed){{ end }}.
+Target Kubernetes version: {{ .Values.upgrade.kubeVersion }}  (kubespray {{ .Values.image.tag }})
+
+Follow it:
+  kubectl -n {{ .Release.Namespace }} logs -f job/{{ include "kubespray-upgrade.jobName" . }}
+{{- if .Values.upgrade.dryRun }}
+
+Happy with the plan? Run the real upgrade:
+  helm upgrade {{ .Release.Name }} <chart> -n {{ .Release.Namespace }} --reuse-values --set upgrade.dryRun=false
+{{- end }}

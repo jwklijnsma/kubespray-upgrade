@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "kubespray-upgrade.fullname" . }}-scripts
+  labels:
+    {{- include "kubespray-upgrade.labels" . | nindent 4 }}
+data:
+  run.sh: |
+    {{- .Files.Get "files/run.sh" | nindent 4 }}
+  node.py: |
+    {{- .Files.Get "files/node.py" | nindent 4 }}

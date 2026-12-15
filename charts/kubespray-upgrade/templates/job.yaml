@@ -1,0 +1,110 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "kubespray-upgrade.jobName" . }}
+  labels:
+    {{- include "kubespray-upgrade.labels" . | nindent 4 }}
+spec:
+  backoffLimit: {{ .Values.job.backoffLimit }}
+  {{- with .Values.job.activeDeadlineSeconds }}
+  activeDeadlineSeconds: {{ . }}
+  {{- end }}
+  {{- with .Values.job.ttlSecondsAfterFinished }}
+  ttlSecondsAfterFinished: {{ . }}
+  {{- end }}
+  # The runner's own node is drained at some point. That eviction must not
+  # count as a failure: the replacement pod resumes where the old one stopped.
+  podFailurePolicy:
+    rules:
+      - action: Ignore
+        onPodConditions:
+          - type: DisruptionTarget
+  template:
+    metadata:
+      labels:
+        {{- include "kubespray-upgrade.labels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      restartPolicy: Never
+      serviceAccountName: {{ include "kubespray-upgrade.serviceAccountName" . }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: kubespray
+          image: "{{ .Values.image.repository }}:{{ required "image.tag is required: the kubespray release tag to upgrade with" .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["bash", "/scripts/run.sh"]
+          {{- with .Values.upgrade.extraArgs }}
+          args:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          env:
+            - name: KUBE_VERSION
+              value: {{ required "upgrade.kubeVersion is required" .Values.upgrade.kubeVersion | quote }}
+            - name: DRY_RUN
+              value: {{ ternary "1" "0" .Values.upgrade.dryRun | quote }}
+            - name: SKIP_CONTROL_PLANE
+              value: {{ ternary "1" "0" .Values.upgrade.skipControlPlane | quote }}
+            - name: PAUSE
+              value: {{ .Values.upgrade.pauseSeconds | quote }}
+            - name: TIMEOUT
+              value: {{ .Values.upgrade.nodeTimeoutSeconds | quote }}
+            - name: INVENTORY_FILE
+              value: {{ .Values.inventory.file | quote }}
+            - name: SSH_USER
+              value: {{ .Values.ssh.user | quote }}
+            - name: SSH_KEY_FILE
+              value: /ssh/{{ .Values.ssh.key }}
+            - name: RUNNER_NODE
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+          {{- with .Values.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+            - name: inventory
+              mountPath: /inventory-src
+              readOnly: true
+            - name: ssh
+              mountPath: /ssh
+              readOnly: true
+            - name: work
+              mountPath: /work
+      volumes:
+        - name: scripts
+          configMap:
+            name: {{ include "kubespray-upgrade.fullname" . }}-scripts
+        - name: inventory
+          secret:
+            secretName: {{ include "kubespray-upgrade.inventorySecret" . }}
+        - name: ssh
+          secret:
+            secretName: {{ required "ssh.existingSecret is required: a Secret holding the SSH private key for the nodes" .Values.ssh.existingSecret }}
+            defaultMode: 0400
+        - name: work
+          emptyDir: {}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

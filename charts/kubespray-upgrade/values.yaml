@@ -1,0 +1,86 @@
+# -- kubespray image. The tag is the kubespray release that performs the upgrade
+# and is required. Move one kubespray minor tag at a time (v2.28.x -> v2.29.x),
+# never skip one.
+image:
+  repository: quay.io/kubespray/kubespray
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+upgrade:
+  # -- Target Kubernetes version (required), in the format the chosen kubespray
+  # release expects: recent releases "1.33.5", older ones "v1.29.5".
+  kubeVersion: ""
+  # -- true: only print the plan and the ansible commands, change nothing.
+  # Set to false to really upgrade.
+  dryRun: true
+  # -- Seconds to wait between two nodes.
+  pauseSeconds: 30
+  # -- Seconds to wait for a node to be Ready, uncordoned and on the target version.
+  nodeTimeoutSeconds: 600
+  # -- Skip the control plane / etcd phase and only do the workers.
+  skipControlPlane: false
+  # -- Extra arguments appended to every ansible-playbook call.
+  extraArgs: []
+  #  - -e
+  #  - upgrade_node_pause_seconds=30
+
+inventory:
+  # -- Use an existing Secret instead of the values below. Keys: the inventory
+  # file (see `file`) and optionally `group_vars__<group>.yml` per group.
+  existingSecret: ""
+  # -- Name of the inventory file inside the Secret.
+  file: hosts.yaml
+  # -- Inventory in Ansible YAML format. Use the same inventory the cluster was
+  # deployed with.
+  hosts: {}
+  #  all:
+  #    hosts:
+  #      master1: {ansible_host: 192.168.1.11, ip: 192.168.1.11}
+  #      master2: {ansible_host: 192.168.1.12, ip: 192.168.1.12}
+  #      master3: {ansible_host: 192.168.1.13, ip: 192.168.1.13}
+  #      worker1: {ansible_host: 192.168.1.21, ip: 192.168.1.21}
+  #      worker2: {ansible_host: 192.168.1.22, ip: 192.168.1.22}
+  #    children:
+  #      kube_control_plane: {hosts: {master1: {}, master2: {}, master3: {}}}
+  #      etcd: {hosts: {master1: {}, master2: {}, master3: {}}}
+  #      kube_node: {hosts: {worker1: {}, worker2: {}}}
+  #      k8s_cluster: {children: {kube_control_plane: {}, kube_node: {}}}
+  # -- group_vars per group, written to group_vars/<group>.yml. Put every
+  # setting you changed at deploy time here (CNI, CIDRs, container runtime...),
+  # otherwise kubespray falls back to its defaults during the upgrade.
+  groupVars: {}
+  #  k8s_cluster:
+  #    kube_network_plugin: calico
+  #    kube_service_addresses: 10.233.0.0/18
+  #    kube_pods_subnet: 10.233.64.0/18
+
+ssh:
+  # -- Existing Secret with the private key that can reach all nodes (required).
+  # kubectl create secret generic kubespray-ssh --from-file=ssh-privatekey=$HOME/.ssh/id_ed25519
+  existingSecret: ""
+  key: ssh-privatekey
+  user: root
+
+job:
+  # -- Retries after a real failure. Evictions (the runner's own node being
+  # drained) are not counted.
+  backoffLimit: 6
+  activeDeadlineSeconds: null
+  ttlSecondsAfterFinished: null
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+
+podAnnotations: {}
+podLabels: {}
+resources: {}
+#  requests: {cpu: 500m, memory: 1Gi}
+nodeSelector: {}
+tolerations: []
+affinity: {}

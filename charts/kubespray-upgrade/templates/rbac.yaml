@@ -1,0 +1,27 @@
+# Read-only access to nodes, used for the health gate between nodes.
+# All changes to the cluster go over SSH through kubespray.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "kubespray-upgrade.fullname" . }}-{{ .Release.Namespace }}
+  labels:
+    {{- include "kubespray-upgrade.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: ["nodes"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "kubespray-upgrade.fullname" . }}-{{ .Release.Namespace }}
+  labels:
+    {{- include "kubespray-upgrade.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ include "kubespray-upgrade.fullname" . }}-{{ .Release.Namespace }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "kubespray-upgrade.serviceAccountName" . }}
+    namespace: {{ .Release.Namespace }}
