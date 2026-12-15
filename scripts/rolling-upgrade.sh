@@ -135,8 +135,11 @@ if [[ $HAVE_KUBECTL -eq 1 ]]; then
   kubectl get nodes -o wide
   NOT_READY="$(kubectl get nodes --no-headers | awk '$2 !~ /^Ready$/ {print $1" ("$2")"}')"
   if [[ -n "$NOT_READY" ]]; then
-    [[ $FORCE -eq 1 ]] && warn "Unhealthy nodes: $NOT_READY" \
-      || die "Cluster not healthy before start: $NOT_READY (use --force to continue anyway)"
+    if [[ $FORCE -eq 1 ]]; then
+      warn "Unhealthy nodes: $NOT_READY"
+    else
+      die "Cluster not healthy before start: $NOT_READY (use --force to continue anyway)"
+    fi
   fi
 fi
 ask "Start the upgrade?"
