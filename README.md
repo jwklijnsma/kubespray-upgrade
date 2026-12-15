@@ -35,19 +35,37 @@ simply be started again.
 
 ## Helm chart
 
+The chart is published in two places:
+
+```bash
+# OCI registry
+helm show chart oci://ghcr.io/jwklijnsma/charts/kubespray-upgrade
+
+# Helm repository
+helm repo add kubespray-upgrade https://jwklijnsma.github.io/kubespray-upgrade
+helm repo update
+```
+
+Install it (shown with the Helm repository; for OCI replace
+`kubespray-upgrade/kubespray-upgrade` with
+`oci://ghcr.io/jwklijnsma/charts/kubespray-upgrade`):
+
 ```bash
 kubectl create namespace kubespray-upgrade
 kubectl -n kubespray-upgrade create secret generic kubespray-ssh \
   --from-file=ssh-privatekey=$HOME/.ssh/id_ed25519
 
 # 1. dry run (default): prints the plan and the ansible commands
-helm install upgrade charts/kubespray-upgrade -n kubespray-upgrade -f my-values.yaml
+helm install upgrade kubespray-upgrade/kubespray-upgrade -n kubespray-upgrade -f my-values.yaml
 kubectl -n kubespray-upgrade logs -f -l app.kubernetes.io/instance=upgrade
 
 # 2. the real upgrade
-helm upgrade upgrade charts/kubespray-upgrade -n kubespray-upgrade -f my-values.yaml \
+helm upgrade upgrade kubespray-upgrade/kubespray-upgrade -n kubespray-upgrade -f my-values.yaml \
   --set upgrade.dryRun=false
 ```
+
+A new chart version is released automatically when `version` in
+`charts/kubespray-upgrade/Chart.yaml` is bumped on `main`.
 
 See [`examples/values.yaml`](examples/values.yaml) for a complete values file.
 

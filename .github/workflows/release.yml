@@ -1,0 +1,57 @@
+name: release
+
+# Publishes every new chart version (bump `version` in Chart.yaml) to:
+#   - the Helm repository on GitHub Pages: https://jwklijnsma.github.io/kubespray-upgrade
+#   - the OCI registry:                    oci://ghcr.io/jwklijnsma/charts/kubespray-upgrade
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - charts/**
+      - .github/workflows/release.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configure git
+        run: |
+          git config user.name "$GITHUB_ACTOR"
+          git config user.email "$GITHUB_ACTOR@users.noreply.github.com"
+
+      - uses: azure/setup-helm@v4
+
+      - name: Publish to the Helm repository (GitHub Pages)
+        uses: helm/chart-releaser-action@v1
+        with:
+          charts_dir: charts
+          skip_existing: true
+        env:
+          CR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish to the OCI registry (ghcr.io)
+        run: |
+          shopt -s nullglob
+          packages=(.cr-release-packages/*.tgz)
+          if [ ${#packages[@]} -eq 0 ]; then
+            echo "No new chart version - nothing to push."
+            exit 0
+          fi
+          echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for package in "${packages[@]}"; do
+            helm push "$package" "oci://ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/charts"
+          done
