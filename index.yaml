@@ -1,0 +1,24 @@
+apiVersion: v1
+entries:
+  kubespray-upgrade:
+  - apiVersion: v2
+    appVersion: 0.1.0
+    created: "2026-12-16T22:11:42.606621835Z"
+    description: Rolling Kubernetes upgrade with kubespray, run as an in-cluster Job
+      - control plane and workers strictly one node at a time
+    digest: f7bb3f0c0f7b0f75f2d5fc5082a705ca4455cf72bf0d4dddb3d5e479bda6d7ef
+    home: https://github.com/jwklijnsma/kubespray-upgrade
+    keywords:
+    - kubespray
+    - kubernetes
+    - upgrade
+    - ansible
+    name: kubespray-upgrade
+    sources:
+    - https://github.com/jwklijnsma/kubespray-upgrade
+    - https://github.com/kubernetes-sigs/kubespray
+    type: application
+    urls:
+    - https://github.com/jwklijnsma/kubespray-upgrade/releases/download/kubespray-upgrade-0.1.0/kubespray-upgrade-0.1.0.tgz
+    version: 0.1.0
+generated: "2026-12-16T22:11:42.606626343Z"
